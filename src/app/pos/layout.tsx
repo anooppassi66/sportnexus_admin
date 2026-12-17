@@ -33,6 +33,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
   function logout() {
     localStorage.removeItem("store_token");
     localStorage.removeItem("store_info");
+    localStorage.removeItem("pos_store");
     router.push("/pos/login");
   }
 

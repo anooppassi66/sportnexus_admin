@@ -2,18 +2,20 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || 'http://52.64.40.205:4003/api';
 
 console.log("base url is ", process.env.NEXT_PUBLIC_API_URL);
 
-// POS pages: the API works out the store from the host the page is opened on
-// (<slug>.<platform domain>), so every request must carry it.
+// The API can work out the store from the host the page is opened on (<slug>.<platform domain>).
 export function tenantHeader(): Record<string, string> {
   return typeof window === 'undefined' ? {} : { 'X-Tenant-Host': window.location.host };
 }
 
-// The admin panel has one common address for every store, so its requests name the store the
-// admin signed in to (saved at login). Sessions from before that fall back to the host.
-export function adminTenantHeader(): Record<string, string> {
-  const store = typeof window === 'undefined' ? null : localStorage.getItem('admin_store');
+// The admin panel and the POS have one common address for every store, so their requests name
+// the store signed in to (its slug, saved at login under `key`). Sessions from before that fall
+// back to the host.
+function savedStoreHeader(key: string): Record<string, string> {
+  const store = typeof window === 'undefined' ? null : localStorage.getItem(key);
   return store ? { 'X-Tenant-Slug': store } : tenantHeader();
 }
+export const adminTenantHeader = () => savedStoreHeader('admin_store');
+export const posTenantHeader = () => savedStoreHeader('pos_store');
 
 // tokenKey/loginPath separate tenant admins (admin_token) from super admins (platform_token).
 function makeClient(tokenKey: string, loginPath: string, tenant: () => Record<string, string>) {
