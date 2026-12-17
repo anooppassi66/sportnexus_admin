@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const NAV = [
   { label: "Dashboard",      href: "/admin/dashboard",       icon: "fa-solid fa-gauge-high" },
@@ -38,9 +39,14 @@ const NAV = [
 export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  // The store this admin signed in to, since every store shares the same admin address.
+  const [storeName, setStoreName] = useState("");
+  useEffect(() => { setStoreName(localStorage.getItem("admin_store_name") || ""); }, []);
 
   function logout() {
     localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_store");
+    localStorage.removeItem("admin_store_name");
     router.push("/admin/login");
   }
 
@@ -49,7 +55,7 @@ export default function AdminSidebar() {
       {/* Logo */}
       <div className="px-5 py-4 border-b border-white/10">
         <div className="text-[#f69a39] font-bold text-xl tracking-wide">PAPAS</div>
-        <div className="text-white/40 text-[10px] uppercase tracking-widest mt-0.5">Admin Panel</div>
+        <div className="text-white/40 text-[10px] uppercase tracking-widest mt-0.5 truncate">{storeName || "Admin Panel"}</div>
       </div>
 
       {/* Navigation */}

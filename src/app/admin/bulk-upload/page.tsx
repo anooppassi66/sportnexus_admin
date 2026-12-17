@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import AdminHeader from "@/components/admin/AdminHeader";
-import { tenantHeader } from "@/lib/api";
+import { adminTenantHeader } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
 
@@ -52,7 +52,7 @@ export default function BulkUploadPage() {
       fd.append("file", file);
       const res = await fetch(`${API}/bulk-upload/${tab}`, {
         method: "POST",
-        headers: { ...tenantHeader(), Authorization: `Bearer ${token}` },
+        headers: { ...adminTenantHeader(), Authorization: `Bearer ${token}` },
         body: fd,
       });
       const data = await res.json();

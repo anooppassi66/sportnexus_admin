@@ -2,18 +2,25 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || 'http://52.64.40.205:4003/api';
 
 console.log("base url is ", process.env.NEXT_PUBLIC_API_URL);
 
-// The API works out which tenant a request is for from the host this panel is
-// opened on (<slug>.<platform domain>), so every request must carry it.
+// POS pages: the API works out the store from the host the page is opened on
+// (<slug>.<platform domain>), so every request must carry it.
 export function tenantHeader(): Record<string, string> {
   return typeof window === 'undefined' ? {} : { 'X-Tenant-Host': window.location.host };
 }
 
+// The admin panel has one common address for every store, so its requests name the store the
+// admin signed in to (saved at login). Sessions from before that fall back to the host.
+export function adminTenantHeader(): Record<string, string> {
+  const store = typeof window === 'undefined' ? null : localStorage.getItem('admin_store');
+  return store ? { 'X-Tenant-Slug': store } : tenantHeader();
+}
+
 // tokenKey/loginPath separate tenant admins (admin_token) from super admins (platform_token).
-function makeClient(tokenKey: string, loginPath: string) {
+function makeClient(tokenKey: string, loginPath: string, tenant: () => Record<string, string>) {
   async function request(path: string, options: RequestInit = {}) {
     const token = typeof window === 'undefined' ? null : localStorage.getItem(tokenKey);
     const headers: Record<string, string> = {
-      ...tenantHeader(),
+      ...tenant(),
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers as Record<string, string> || {}),
@@ -43,7 +50,7 @@ function makeClient(tokenKey: string, loginPath: string) {
   };
 }
 
-export const api = makeClient('admin_token', '/admin/login');
-export const platformApi = makeClient('platform_token', '/platform/login');
+export const api = makeClient('admin_token', '/admin/login', adminTenantHeader);
+export const platformApi = makeClient('platform_token', '/platform/login', tenantHeader);
 
 export const UPLOADS = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5001';
